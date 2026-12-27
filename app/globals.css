@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --color-ink: #1b2138;
+  --color-muted: #5a6178;
+  --color-line: #dfe2ec;
+  --color-surface: #f5f5fa;
+  --color-brand: #1f5eff;
+  --color-brand-dark: #1647cc;
+  --color-brand-tint: #e8eeff;
+}
+
+@layer base {
+  html { color: var(--color-ink); -webkit-text-size-adjust: 100%; }
+  button, select, summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 3px solid color-mix(in srgb, var(--color-brand) 55%, transparent); outline-offset: 2px; }
+  input[type="range"] { accent-color: var(--color-brand); }
+  h1, h2, h3 { text-wrap: balance; }
+  dialog::backdrop { background: rgb(20 26 50 / 0.55); }
+}
+
+/* Шахматная подложка под прозрачные картинки */
+@utility checker {
+  background: repeating-conic-gradient(#e3e5ee 0 25%, #fff 0 50%) 0 0 / 18px 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
