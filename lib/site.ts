@@ -7,6 +7,9 @@ export const OWNER_NAME = { ru: "Комола", en: "Komola" };
 /** Почта владельца: она показана на странице «Контакты» и в документах, на неё приходят письма из формы. */
 export const CONTACT_EMAIL = "kgafurjanova0315@gmail.com";
 
+/** Исходный код сайта: ссылку в подвале требует лицензия AGPL-3.0, не убирайте её и держите репозиторий открытым. */
+export const SOURCE_URL = "https://github.com/komola-dev/fotokit-site";
+
 /** Дата последней правки документов /privacy и /terms, ГГГГ-ММ-ДД. */
 export const LEGAL_UPDATED = "2026-12-27";
 

@@ -2,6 +2,7 @@
   "name": "fotokit",
   "version": "1.0.0",
   "private": true,
+  "license": "AGPL-3.0-only",
   "engines": { "node": ">=22.13" },
   "scripts": {
     "vendor": "node scripts/copy-vendor.mjs",

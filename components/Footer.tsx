@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { SITE_NAME } from "@/lib/site";
+import { SITE_NAME, SOURCE_URL } from "@/lib/site";
 import { useApp } from "./Providers";
 
 export function Footer() {
@@ -23,6 +23,9 @@ export function Footer() {
         {links.map(([href, name]) => (
           <Link key={href} href={href} className="hover:text-brand">{name}</Link>
         ))}
+        <a href={SOURCE_URL} target="_blank" rel="noopener noreferrer" className="hover:text-brand">
+          {t("Исходный код (AGPL-3.0)", "Source code (AGPL-3.0)")}
+        </a>
       </div>
     </footer>
   );
