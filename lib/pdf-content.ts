@@ -61,7 +61,7 @@ export const PDF_CONTENT = {
     steps: [
       ["Откройте PDF: каждая страница станет карточкой.", "Open a PDF: every page becomes a card."],
       ["Перетащите страницы на новые места или двигайте их стрелками. Значки под миниатюрой делают копию и убирают страницу.", "Drag pages to new places or move them with the arrows. The icons below a thumbnail copy or drop the page."],
-      ["Нажмите «Сохранить PDF».", "Press Save PDF."],
+      ["При желании добавьте на страницу текст или таблицу. Выберите PDF, PNG или JPG и нажмите «Применить изменения».", "Add text or a table to a page if you like. Choose PDF, PNG or JPG and press Apply changes."],
     ],
     aboutTitle: ["Когда это нужно", "When it helps"],
     about: [
@@ -72,6 +72,7 @@ export const PDF_CONTENT = {
       { q: ["Как двигать страницы на телефоне?", "How do I move pages on a phone?"], a: ["Стрелками под миниатюрой: перетаскивание работает не во всех мобильных браузерах.", "Use the arrows below the thumbnail: dragging does not work in every mobile browser."] },
       { q: ["Можно ли вставить страницы из другого PDF?", "Can I insert pages from another PDF?"], a: ["Сначала объедините документы, а затем откройте результат здесь и расставьте страницы.", "Merge the documents first, then open the result here and arrange the pages."] },
       { q: ["Как отменить изменения?", "How do I undo changes?"], a: ["Кнопка «Вернуть как было» восстановит исходный порядок и все убранные страницы.", "Reset brings back the original order and every dropped page."] },
+      { q: ["Как добавить на страницу текст или таблицу?", "How do I add text or a table to a page?"], a: ["Откройте вкладку «Текст и таблицы», добавьте объект и перетащите его на место. Нажмите на выбранный объект ещё раз, чтобы заполнить его. Прежний текст документа так не редактируется: новые объекты ложатся поверх страницы и сохраняются картинками.", "Open the Text and tables tab, add an object and drag it into place. Click the selected object again to fill it in. This does not edit the existing document text: new objects go on top of the page and are saved as pictures."] },
     ],
   },
   "extract-images": {
@@ -115,7 +116,7 @@ export const PDF_CONTENT = {
     steps: [
       ["Вставьте текст или переключитесь на HTML и вставьте код.", "Paste your text, or switch to HTML and paste code."],
       ["Выберите размер страницы, ориентацию и поля. Готовые страницы сразу видны ниже.", "Choose the page size, orientation and margins. The finished pages show below right away."],
-      ["Нажмите «Создать PDF».", "Press Create PDF."],
+      ["На вкладке «Текст и таблицы» можно добавить таблицы и надписи прямо на лист. Выберите PDF, PNG или JPG и нажмите «Создать документ».", "Use the Text and tables tab to add tables and captions right on the sheet. Choose PDF, PNG or JPG and press Create document."],
     ],
     aboutTitle: ["Чем отличаются два режима", "How the two modes differ"],
     about: [
@@ -126,6 +127,7 @@ export const PDF_CONTENT = {
       { q: ["Можно ли вставить адрес сайта?", "Can I enter a website address?"], a: ["Нет, браузер не разрешает читать чужие страницы. Скопируйте код или текст страницы и вставьте его сюда.", "No, browsers do not allow reading other sites. Copy the page code or text and paste it here."] },
       { q: ["Почему не видно картинок из HTML?", "Why are images from my HTML missing?"], a: ["Файлы из интернета не загружаются. Вставьте изображение прямо в код как data:-адрес.", "Files from the internet are not loaded. Embed the image in the code as a data: URL."] },
       { q: ["Поддерживаются ли эмодзи?", "Are emoji supported?"], a: ["Да, но такой текст сохранится картинкой, и выделить его в PDF не получится.", "Yes, but such text is saved as a picture and cannot be selected in the PDF."] },
+      { q: ["Как добавить на страницу текст или таблицу?", "How do I add text or a table to a page?"], a: ["Откройте вкладку «Текст и таблицы», добавьте объект и перетащите его на место. Нажмите на выбранный объект ещё раз, чтобы заполнить его. Прежний текст документа так не редактируется: новые объекты ложатся поверх страницы и сохраняются картинками.", "Open the Text and tables tab, add an object and drag it into place. Click the selected object again to fill it in. This does not edit the existing document text: new objects go on top of the page and are saved as pictures."] },
     ],
   },
   "pdf-to-jpg": {
@@ -198,6 +200,7 @@ export const PDF_CONTENT = {
       { q: ["Номер накладывается на текст. Что делать?", "The number overlaps the text. What can I do?"], a: ["Уменьшите отступ от края или выберите другой угол. Результат сразу виден на странице слева.", "Reduce the distance from the edge or pick another corner. The page on the left shows the result right away."] },
       { q: ["Можно ли убрать старые номера?", "Can I remove old numbers?"], a: ["Нет, инструмент только добавляет новые.", "No, the tool only adds new ones."] },
       { q: ["Что с перевёрнутыми страницами?", "What about rotated pages?"], a: ["Номер встанет так, как вы видите страницу на экране.", "The number follows the page the way you see it on screen."] },
+      { q: ["Как добавить на страницу текст или таблицу?", "How do I add text or a table to a page?"], a: ["Откройте вкладку «Текст и таблицы», добавьте объект и перетащите его на место. Нажмите на выбранный объект ещё раз, чтобы заполнить его. Прежний текст документа так не редактируется: новые объекты ложатся поверх страницы и сохраняются картинками.", "Open the Text and tables tab, add an object and drag it into place. Click the selected object again to fill it in. This does not edit the existing document text: new objects go on top of the page and are saved as pictures."] },
     ],
   },
   "watermark-pdf": {
@@ -216,6 +219,7 @@ export const PDF_CONTENT = {
       { q: ["Можно ли поставить знак не на все страницы?", "Can I stamp only some pages?"], a: ["Да, введите номера в поле «На каких страницах», например 1, 3-5.", "Yes, enter numbers in Which pages, for example 1, 3-5."] },
       { q: ["Останется ли текст документа выделяемым?", "Does the document text stay selectable?"], a: ["Да, страницы не превращаются в картинки, знак ложится поверх.", "Yes, pages are not turned into pictures; the mark goes on top."] },
       { q: ["Можно ли сделать знак в две строки?", "Can the mark have two lines?"], a: ["Да, нажмите Enter в поле текста.", "Yes, press Enter in the text field."] },
+      { q: ["Как добавить на страницу текст или таблицу?", "How do I add text or a table to a page?"], a: ["Откройте вкладку «Текст и таблицы», добавьте объект и перетащите его на место. Нажмите на выбранный объект ещё раз, чтобы заполнить его. Прежний текст документа так не редактируется: новые объекты ложатся поверх страницы и сохраняются картинками.", "Open the Text and tables tab, add an object and drag it into place. Click the selected object again to fill it in. This does not edit the existing document text: new objects go on top of the page and are saved as pictures."] },
     ],
   },
   "sign-pdf": {
@@ -223,7 +227,7 @@ export const PDF_CONTENT = {
     steps: [
       ["Откройте документ и перейдите на страницу, где нужна подпись.", "Open the document and go to the page that needs a signature."],
       ["Распишитесь мышкой или пальцем, напечатайте имя либо загрузите картинку подписи.", "Sign with a mouse or finger, type your name or upload a picture of your signature."],
-      ["Нажмите «Поставить на страницу», передвиньте подпись на место и сохраните PDF.", "Press Place on page, move the signature into position and save the PDF."],
+      ["Нажмите «Поставить на страницу» и передвиньте подпись на место. Дату, должность или таблицу добавьте на вкладке «Текст и таблицы».", "Press Place on page and move the signature into position. Add a date, job title or table on the Text and tables tab."],
     ],
     aboutTitle: ["Какую силу имеет такая подпись", "What such a signature is worth"],
     about: [
@@ -234,6 +238,7 @@ export const PDF_CONTENT = {
       { q: ["Как подписать несколько страниц?", "How do I sign several pages?"], a: ["Перелистните документ и нажмите «Поставить на страницу» ещё раз. Подписей может быть сколько угодно.", "Go to another page and press Place on page again. You can add as many as you need."] },
       { q: ["Как сделать подпись красивее?", "How do I get a neater signature?"], a: ["Распишитесь пальцем на телефоне: получается ровнее, чем мышкой.", "Sign with your finger on a phone: it comes out smoother than with a mouse."] },
       { q: ["Можно ли подписать документ, где уже есть электронная подпись?", "Can I sign a document that already has a digital signature?"], a: ["Можно, но любое изменение файла делает прежнюю электронную подпись недействительной.", "You can, but any change to the file makes the earlier digital signature invalid."] },
+      { q: ["Как добавить на страницу текст или таблицу?", "How do I add text or a table to a page?"], a: ["Откройте вкладку «Текст и таблицы», добавьте объект и перетащите его на место. Нажмите на выбранный объект ещё раз, чтобы заполнить его. Прежний текст документа так не редактируется: новые объекты ложатся поверх страницы и сохраняются картинками.", "Open the Text and tables tab, add an object and drag it into place. Click the selected object again to fill it in. This does not edit the existing document text: new objects go on top of the page and are saved as pictures."] },
     ],
   },
 } satisfies Record<string, ToolContent>;

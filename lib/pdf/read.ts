@@ -15,10 +15,10 @@ async function withPdf<T>(file: Blob, fn: (doc: PDFDocumentProxy, pdfjs: typeof 
 }
 
 /** Страницы целиком: каждая превращается в картинку с заданной чёткостью. */
-export function pagesToImages(file: Blob, format: Raster, dpi: number): Promise<Blob[]> {
+export function pagesToImages(file: Blob, format: Raster, dpi: number, limit = Infinity): Promise<Blob[]> {
   return withPdf(file, async (doc) => {
     const out: Blob[] = [];
-    for (let n = 1; n <= doc.numPages; n++) {
+    for (let n = 1; n <= Math.min(limit, doc.numPages); n++) {
       const page = await doc.getPage(n);
       const full = page.getViewport({ scale: 1 });
       // Большие чертежи ограничиваем, чтобы страница поместилась в память

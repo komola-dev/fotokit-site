@@ -1,24 +1,30 @@
 "use client";
 
-import { ArrowDownAZ, ArrowDownWideNarrow, ChevronLeft, ChevronRight, LoaderCircle, Plus, RotateCw, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Download, LoaderCircle, RotateCw, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatSize } from "@/lib/format";
+import { useMaskReady } from "@/lib/image/ai";
 import { heicToJpeg, ImageError, loadImg, sniffType } from "@/lib/image/core";
-import { processAll, type Failure, type Item, type Output } from "@/lib/image/process";
+import { DIRECT, downloadAll, processAll, type Failure, type Item, type Output } from "@/lib/image/process";
 import { DEFAULTS, type Edit, type Settings } from "@/lib/settings";
+import { SITE_NAME } from "@/lib/site";
 import { acceptAttr, getTool, typeNames, type L, type ToolSlug } from "@/lib/tools";
 import { AdBanner } from "../AdBanner";
 import { BackButton } from "./BackButton";
 import { OutputNote } from "./OutputNote";
 import { useApp } from "../Providers";
 import { useErrorText } from "./errors";
+import { FileBar, type Sort } from "./FileBar";
+import { NextTools } from "./NextTools";
 import { PdfThumb } from "./PdfThumb";
 import { ResultView } from "./ResultView";
-import { SettingsPanel, turn } from "./SettingsPanel";
+import { usePhotoEditor } from "./PhotoEditor";
+import { DirectFormat, SettingsPanel, turn } from "./SettingsPanel";
 import { Stage, STAGE_TOOLS } from "./Stage";
 import { DropHint, ErrorBox, UploadScreen } from "./UploadScreen";
 
 type Result = { outputs: Output[]; failures: Failure[] };
+const NO_EDIT: Edit = {};
 const DRAG_TYPE = "application/x-card";
 
 export function ToolWorkspace({ slug, title, desc }: { slug: ToolSlug; title: L; desc: L }) {
@@ -36,7 +42,8 @@ export function ToolWorkspace({ slug, title, desc }: { slug: ToolSlug; title: L;
   const [page, setPage] = useState<{ n: number; of: number } | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [over, setOver] = useState(false);
-  const [sort, setSort] = useState<{ key: "name" | "size"; dir: 1 | -1 } | null>(null);
+  const [sort, setSort] = useState<Sort | null>(null);
+  const [saved, setSaved] = useState<File[] | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const urls = useRef(new Set<string>());
 
@@ -110,6 +117,13 @@ export function ToolWorkspace({ slug, title, desc }: { slug: ToolSlug; title: L;
     [items],
   );
 
+  const photo = usePhotoEditor(active, edits[active?.id ?? ""] ?? NO_EDIT, (e) => active && editItems(active.id, () => e));
+  const direct = DIRECT.includes(slug);
+  const maskReady = useMaskReady(active?.source);
+  const cutting = slug === "remove-background" && settings.bgMethod === "ai" && !maskReady;
+  // Надпись «Скачано» относится к последнему файлу: после правок она исчезает
+  useEffect(() => setSaved(null), [items, settings, edits]);
+
   const remove = (item: Item) => {
     URL.revokeObjectURL(item.url);
     urls.current.delete(item.url);
@@ -123,10 +137,10 @@ export function ToolWorkspace({ slug, title, desc }: { slug: ToolSlug; title: L;
     setErrors([]);
     setResult(null);
   };
-  const sortBy = (key: "name" | "size") => {
-    const dir = sort?.key === key && sort.dir === 1 ? -1 : 1;
-    setSort({ key, dir });
-    setItems((l) => [...l].sort((a, b) => dir * (key === "name" ? a.file.name.localeCompare(b.file.name, lang, { numeric: true }) : a.file.size - b.file.size)));
+  const sortBy = (by: Sort) => {
+    setSort(by);
+    const dir = by === "az" || by === "small" ? 1 : -1;
+    setItems((l) => [...l].sort((a, b) => dir * (by === "az" || by === "za" ? a.file.name.localeCompare(b.file.name, lang, { numeric: true }) : a.file.size - b.file.size)));
   };
   const reorder = (from: string, to: string) =>
     setItems((l) => {
@@ -152,7 +166,12 @@ export function ToolWorkspace({ slug, title, desc }: { slug: ToolSlug; title: L;
     setErrors([]);
     try {
       const r = await processAll(slug, items, settings, edits, (n) => { setProgress(n); setPage(null); }, (n, of) => setPage({ n, of }));
-      if (r.outputs.length) {
+      if (direct && r.outputs.length) {
+        const files = r.outputs.map((o) => o.file);
+        await downloadAll(files, `${SITE_NAME.toLowerCase()}-images.zip`);
+        setSaved(files);
+        setErrors(r.failures.map((f) => `${f.name}: ${errorText(f.code)}`));
+      } else if (r.outputs.length) {
         setResult(r);
         window.scrollTo({ top: 0 });
       } else {
@@ -209,11 +228,13 @@ export function ToolWorkspace({ slug, title, desc }: { slug: ToolSlug; title: L;
     <div className="flex flex-1 flex-col lg:h-[calc(100dvh-4rem-1px)] lg:flex-none lg:flex-row">
       <section {...dropProps} aria-label={t("Файлы", "Files")} className="relative min-w-0 flex-1 bg-surface">
         <div className="h-full overflow-y-auto p-4 sm:p-6">
-          <BackButton onClick={clear} disabled={progress !== null || loading > 0} className="mb-4" />
+          <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <BackButton onClick={clear} disabled={progress !== null || loading > 0} />
+            <FileBar count={items.length} sort={sort} onAdd={() => input.current?.click()} onSort={sortBy} disabled={progress !== null} />
+          </div>
           <AdBanner position="top-horizontal" className="mb-6" />
           {errorBox}
-          <div className="flex gap-4">
-            <div className="min-w-0 flex-1">
+          <div>
               {stage && (
                 <Stage
                   key={active.id}
@@ -222,6 +243,7 @@ export function ToolWorkspace({ slug, title, desc }: { slug: ToolSlug; title: L;
                   settings={settings}
                   edit={edits[active.id] ?? {}}
                   onEdit={(e) => editItems(active.id, () => e)}
+                  photo={photo}
                 />
               )}
               <ul className={`flex flex-wrap justify-center gap-4 ${stage ? "mt-5" : ""}`}>
@@ -275,7 +297,7 @@ export function ToolWorkspace({ slug, title, desc }: { slug: ToolSlug; title: L;
                       <button onClick={() => remove(item)} aria-label={`${t("Удалить", "Remove")} ${item.file.name}`} className="absolute -right-2 -top-2 grid size-8 place-items-center rounded-full bg-white shadow-md ring-1 ring-line hover:text-[#c62a56]">
                         <X size={16} />
                       </button>
-                      {slug === "rotate-image" && (
+                      {slug === "rotate-image" && many && (
                         <button onClick={() => editItems(item.id, turn(90))} aria-label={`${t("Повернуть", "Rotate")} ${item.file.name}`} className="absolute -left-2 -top-2 grid size-8 place-items-center rounded-full bg-white shadow-md ring-1 ring-line hover:text-brand">
                           <RotateCw size={16} />
                         </button>
@@ -287,15 +309,6 @@ export function ToolWorkspace({ slug, title, desc }: { slug: ToolSlug; title: L;
               {loading > 0 && (
                 <p role="status" className="mt-4 flex items-center justify-center gap-2 text-muted"><LoaderCircle size={18} className="animate-spin" />{t("Открываем файлы…", "Opening files…")}</p>
               )}
-            </div>
-            <div className="sticky top-0 flex shrink-0 flex-col items-center gap-3 self-start">
-              <button onClick={() => input.current?.click()} aria-label={t("Добавить файлы", "Add files")} title={t("Добавить файлы", "Add files")} className="relative grid size-14 place-items-center rounded-full bg-brand text-white shadow-lg hover:bg-brand-dark">
-                <Plus size={28} />
-                <span className="absolute -left-1 -top-1 grid h-6 min-w-6 place-items-center rounded-full bg-ink px-1.5 text-xs font-semibold tabular-nums">{items.length}</span>
-              </button>
-              <button onClick={() => sortBy("name")} aria-pressed={sort?.key === "name"} aria-label={t("Сортировать по имени", "Sort by name")} title={t("Сортировать по имени", "Sort by name")} className={icon}><ArrowDownAZ size={20} /></button>
-              <button onClick={() => sortBy("size")} aria-pressed={sort?.key === "size"} aria-label={t("Сортировать по размеру", "Sort by size")} title={t("Сортировать по размеру", "Sort by size")} className={icon}><ArrowDownWideNarrow size={20} /></button>
-            </div>
           </div>
         </div>
         {dropHint}
@@ -303,8 +316,11 @@ export function ToolWorkspace({ slug, title, desc }: { slug: ToolSlug; title: L;
 
       <aside className="flex w-full shrink-0 flex-col border-line bg-white max-lg:border-t lg:w-[360px] lg:border-l">
         <h1 className="border-b border-line px-6 py-5 text-center text-2xl font-bold">{t(title)}</h1>
-        <div className="flex-1 space-y-6 px-6 py-6 lg:overflow-y-auto">
-          <SettingsPanel slug={slug} items={items} active={active} settings={settings} set={set} edits={edits} editItems={editItems} />
+        <div className="panel-scroll">
+        <div className="flex-1 space-y-6 px-6 py-6">
+          <SettingsPanel slug={slug} items={items} active={active} settings={settings} set={set} edits={edits} editItems={editItems} photo={photo} />
+        </div>
+        {direct && <div className={`panel-format space-y-4 px-6 py-5 ${slug === "remove-background" ? "[@media(min-width:64rem)_and_(max-height:779px)]:order-first" : ""}`} data-format><DirectFormat slug={slug} active={active} settings={settings} set={set} /></div>}
         </div>
         <div className="sticky bottom-0 border-t border-line bg-white p-4">
           <OutputNote slug={slug} items={items} active={active} settings={settings} edits={edits} paused={!!blocker || loading > 0 || progress !== null} />
@@ -317,7 +333,7 @@ export function ToolWorkspace({ slug, title, desc }: { slug: ToolSlug; title: L;
           <button
             data-run
             onClick={run}
-            disabled={progress !== null || loading > 0 || !!blocker}
+            disabled={progress !== null || loading > 0 || !!blocker || cutting}
             className="flex min-h-16 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-lg font-semibold leading-tight text-white hover:bg-brand-dark disabled:bg-[#d5d9e6] disabled:text-[#5a6178]"
           >
             {progress !== null && page ? (
@@ -329,11 +345,27 @@ export function ToolWorkspace({ slug, title, desc }: { slug: ToolSlug; title: L;
                 </span>
               </span>
             ) : progress !== null ? (
-              <><LoaderCircle className="animate-spin" size={22} />{slug === "remove-background" && settings.bgMethod === "ai" ? t("Удаляем фон с помощью ИИ...", "Removing the background with AI...") : t("Обработка", "Processing")} {Math.min(progress + 1, items.length)}/{items.length}</>
+              <><LoaderCircle className="animate-spin" size={22} />{direct ? t("Готовим файл", "Preparing the file") : t("Обработка", "Processing")} {Math.min(progress + 1, items.length)}/{items.length}</>
+            ) : cutting ? (
+              t("Дождитесь удаления фона", "Wait for the background removal")
+            ) : direct ? (
+              <><Download size={24} className="shrink-0" />{many ? t("Скачать изображения", "Download images") : t("Скачать изображение", "Download image")}</>
             ) : (
               t(items.length > 1 ? tool.action.many : tool.action.one)
             )}
           </button>
+          {saved && (
+            <div className="mt-3 text-center text-sm" data-downloaded>
+              <p role="status" className="flex items-center justify-center gap-1.5 font-semibold text-[#168a4a]">
+                <Check size={18} className="shrink-0" />
+                <span className="truncate">{t("Скачано", "Downloaded")}: {saved.length > 1 ? t(`${saved.length} файлов в ZIP`, `${saved.length} files in a ZIP`) : saved[0].name}</span>
+              </p>
+              <details className="mt-1">
+                <summary className="py-1.5 font-medium text-brand">{t("Продолжить в другом инструменте", "Continue in another tool")}</summary>
+                <NextTools slug={slug} files={saved} className="mt-1 max-h-60 overflow-y-auto" />
+              </details>
+            </div>
+          )}
         </div>
       </aside>
       {fileInput}

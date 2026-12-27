@@ -73,8 +73,8 @@ export function PdfSettings({ slug, count, pages, setPages, reset, options: o, s
         <>
           <Field label={t("Повернуть все страницы", "Rotate all pages")} hint={t("Чтобы повернуть одну страницу, нажмите на её миниатюру.", "To rotate a single page, click its thumbnail.")}>
             <div className="grid grid-cols-3 gap-1.5">
-              <PanelButton onClick={() => all(-90)} aria-label={t("Все влево на 90°", "All left 90°")}><RotateCcw size={16} />90°</PanelButton>
-              <PanelButton onClick={() => all(90)} aria-label={t("Все вправо на 90°", "All right 90°")}><RotateCw size={16} />90°</PanelButton>
+              <PanelButton onClick={() => all(-90)} aria-label={t("Все влево на 90°", "All left 90°")}><RotateCcw size={16} />{t("Влево", "Left")} 90°</PanelButton>
+              <PanelButton onClick={() => all(90)} aria-label={t("Все вправо на 90°", "All right 90°")}><RotateCw size={16} />{t("Вправо", "Right")} 90°</PanelButton>
               <PanelButton onClick={() => all(180)} aria-label={t("Все на 180°", "All 180°")}>180°</PanelButton>
             </div>
           </Field>

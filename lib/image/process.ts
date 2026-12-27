@@ -1,6 +1,7 @@
+import { loadFonts, paintLayers } from "@/lib/layers";
 import type { Edit, Settings } from "@/lib/settings";
 import type { ImageType, ToolSlug } from "@/lib/tools";
-import { ctxOf, decode, encode, flatten, ImageError, makeCanvas, nextFrame, type Cv } from "./core";
+import { cloneCanvas, ctxOf, decode, encode, flatten, ImageError, makeCanvas, nextFrame, type Cv } from "./core";
 import { encodeGif, encodePng8 } from "./palette";
 import { createPdf } from "./pdf";
 import { adjust, removeBackground } from "./pixels";
@@ -36,13 +37,22 @@ const EXT: Record<string, string> = {
 export const toFile = (blob: Blob, name: string) =>
   new File([blob], `${baseName(name)}.${EXT[blob.type] ?? "bin"}`, { type: blob.type });
 
+/** Кадр и цвет в редакторе фотографий, без слоёв. */
+export const editPhoto = (src: Cv, s: Settings, e: Edit): Cv => {
+  const turned = rotate(src, e);
+  return adjust(e.crop ? crop(turned, e.crop) : turned, s);
+};
+
 /** Преобразование картинки без сохранения в файл; им же рисуется живое превью. */
 export function transform(slug: ToolSlug, src: Cv, s: Settings, e: Edit): Cv {
   switch (slug) {
     case "upscale-image": return upscale(src, s.upscale, s.sharpen);
     case "remove-background": return applyStrokes(removeBackground(src, s, e.picks ?? []), src, e.strokes ?? []);
     case "meme-generator": return meme(src, s);
-    case "photo-editor": return adjust(src, s);
+    case "photo-editor": {
+      const out = editPhoto(src, s, e);
+      return e.layers?.length ? paintLayers(cloneCanvas(out), e.layers) : out;
+    }
     case "resize-image": {
       const t = targetSize(src.width, src.height, s);
       return resizeTo(src, t.w, t.h, s);
@@ -60,6 +70,12 @@ function encodeLike(c: Cv, type: ImageType): Promise<Blob> {
   if (type === "jpeg" || type === "heic") return encode(c, "image/jpeg", 0.93);
   if (type === "webp") return encode(c, "image/webp", 0.92);
   return encode(c, "image/png");
+}
+
+async function encodeWebp(c: Cv, quality: number): Promise<Blob> {
+  const b = await encode(c, "image/webp", quality);
+  if (b.type !== "image/webp") throw new ImageError("webp"); // Safari молча отдаёт PNG
+  return b;
 }
 
 async function compress(item: Item, quality: number): Promise<Blob> {
@@ -87,30 +103,47 @@ async function processOne(slug: ToolSlug, item: Item, s: Settings, e: Edit, onPa
   if (slug === "convert-to-jpg") return encode(flatten(src, s.jpgBg), "image/jpeg", s.jpgQuality / 100);
   if (slug === "convert-from-jpg") {
     if (s.target === "gif") return encodeGif([src], 0);
-    if (s.target === "webp") {
-      const b = await encode(src, "image/webp", s.webpQuality / 100);
-      if (b.type !== "image/webp") throw new ImageError("webp"); // Safari молча отдаёт PNG
-      return b;
-    }
+    if (s.target === "webp") return encodeWebp(src, s.webpQuality / 100);
     return encode(src, "image/png");
   }
   if (slug === "convert-to-png") return encode(src, "image/png");
-  if (slug === "remove-background" && s.bgMethod === "ai") {
-    const { applyMask, getMask } = await import("./ai");
-    return encode(applyStrokes(applyMask(src, await getMask(item.source)), src, e.strokes ?? []), "image/png");
+  if (slug === "remove-background") {
+    let cut: Cv;
+    if (s.bgMethod === "ai") {
+      const { applyMask, getMask } = await import("./ai");
+      cut = applyStrokes(applyMask(src, await getMask(item.source)), src, e.strokes ?? []);
+    } else cut = transform(slug, src, s, e);
+    if (s.bgFormat === "jpeg") return encode(flatten(cut, s.bgFill), "image/jpeg", 0.93);
+    return s.bgFormat === "webp" ? encodeWebp(cut, 0.92) : encode(cut, "image/png");
   }
+  if (slug === "photo-editor") await loadFonts(e.layers ?? []);
   const out = transform(slug, src, s, e);
-  if (slug === "remove-background") return encode(out, "image/png");
   if (PICK_FORMAT.includes(slug)) {
-    return pickedFormat(item, s) === "png" ? encode(out, "image/png") : encode(flatten(out, "#ffffff"), "image/jpeg", 0.93);
+    const quality = slug === "photo-editor" ? s.saveQuality / 100 : 0.93;
+    switch (pickedFormat(slug, item, s)) {
+      case "png": return encode(out, "image/png");
+      case "webp": return encodeWebp(out, quality);
+      case "jpeg": return encode(flatten(out, "#ffffff"), "image/jpeg", quality);
+      case "pdf": {
+        const pdf = await createPdf();
+        await pdf.addPage(out, { pdfPage: "fit", pdfMargin: 0, pdfOrient: "auto" }, quality);
+        return pdf.toBlob();
+      }
+    }
   }
   return encodeLike(out, item.type);
 }
 
 /** Инструменты, где формат сохранения выбирает пользователь. */
 export const PICK_FORMAT: ToolSlug[] = ["meme-generator", "photo-editor"];
-export const pickedFormat = (item: Item, s: Settings): "png" | "jpeg" =>
-  s.saveAs !== "auto" ? s.saveAs : item.type === "jpeg" || item.type === "heic" ? "jpeg" : "png";
+export const pickedFormat = (slug: ToolSlug, item: Item, s: Settings): "png" | "jpeg" | "webp" | "pdf" => {
+  if (s.saveAs !== "auto") return s.saveAs;
+  if (item.type === "jpeg" || item.type === "heic") return "jpeg";
+  return item.type === "webp" && slug === "photo-editor" ? "webp" : "png";
+};
+
+/** Результат уже виден на экране, поэтому кнопка сразу скачивает файл, без отдельного экрана. */
+export const DIRECT: ToolSlug[] = ["remove-background", "photo-editor"];
 
 /** Формат результата, известный ещё до обработки. */
 export function outputMime(slug: ToolSlug, item: Item, s: Settings): string {
@@ -120,10 +153,14 @@ export function outputMime(slug: ToolSlug, item: Item, s: Settings): string {
     case "pdf-to-jpg": case "extract-images": return `image/${s.pdfRaster}`;
     case "pdf-to-markdown": return s.textFormat === "md" ? "text/markdown" : "text/plain";
     case "convert-to-jpg": return "image/jpeg";
-    case "convert-to-png": case "remove-background": return "image/png";
+    case "convert-to-png": return "image/png";
+    case "remove-background": return `image/${s.bgFormat}`;
     case "convert-from-jpg": return s.target === "pdf" ? "application/pdf" : `image/${s.target}`;
   }
-  if (PICK_FORMAT.includes(slug)) return `image/${pickedFormat(item, s)}`;
+  if (PICK_FORMAT.includes(slug)) {
+    const f = pickedFormat(slug, item, s);
+    return f === "pdf" ? "application/pdf" : `image/${f}`;
+  }
   return item.type === "jpeg" || item.type === "heic" ? "image/jpeg" : item.type === "webp" ? "image/webp" : "image/png";
 }
 
@@ -133,20 +170,31 @@ const merges = (slug: ToolSlug, s: Settings, count: number) =>
   ((slug === "images-to-pdf" || (slug === "convert-from-jpg" && s.target === "pdf")) && s.pdfMerge) ||
   (slug === "convert-from-jpg" && s.target === "gif" && s.gifAnimated && count > 1);
 
+export interface Estimate { size: number; type: string; /** Файл, для которого посчитан размер; пусто — для всех. */ name: string; approx?: boolean }
+const sum = (list: Blob[]) => list.reduce((n, b) => n + b.size, 0);
+
 /**
  * Точный размер результата до нажатия кнопки: выполняет ту же обработку в фоне.
+ * Для страниц PDF обрабатывает первые три и считает приблизительно.
  * null — файл слишком большой, чтобы считать заранее, или не обработался.
  */
-export async function estimate(slug: ToolSlug, items: Item[], active: Item, s: Settings, edits: Record<string, Edit>): Promise<File | null> {
+export async function estimate(slug: ToolSlug, items: Item[], active: Item, s: Settings, edits: Record<string, Edit>): Promise<Estimate | null> {
   const list = merges(slug, s, items.length) ? items : [active];
   const target = (i: Item) => (slug === "resize-image" ? targetSize(i.width, i.height, s) : { w: i.width, h: i.height });
   const zoom = slug === "upscale-image" ? s.upscale ** 2 : 1;
   const pixels = list.reduce((n, i) => n + Math.max(i.width * i.height, target(i).w * target(i).h) * zoom, 0);
   const weight = list.reduce((n, i) => n + (i.type === "pdf" ? i.file.size : 0), 0);
   // Отрисовка всех страниц ради одной цифры заняла бы столько же, сколько сама обработка
-  if (pixels > 30e6 || weight > 15e6 || slug === "pdf-to-jpg" || slug === "extract-images") return null;
+  if (pixels > (DIRECT.includes(slug) ? 100e6 : 30e6) || weight > 15e6) return null;
+  if (slug === "pdf-to-jpg" || (slug === "extract-images" && s.extractFrom === "pages")) {
+    const { pagesToImages } = await import("../pdf/read");
+    const some = await pagesToImages(active.file, s.pdfRaster, s.pdfDpi, 3);
+    const total = active.pages ?? some.length;
+    return { size: (sum(some) / some.length) * total, type: some[0].type, name: active.file.name, approx: total > some.length };
+  }
   if (slug === "compress-pdf" && s.pdfLevel !== "light" && (active.pages ?? 0) > 12) return null;
-  return (await processAll(slug, list, s, edits, () => {})).outputs[0]?.file ?? null;
+  const files = (await processAll(slug, list, s, edits, () => {})).outputs.map((o) => o.file);
+  return files.length ? { size: sum(files), type: files[0].type, name: list.length > 1 ? "" : active.file.name } : null;
 }
 
 const GIF_MAX = 1000;

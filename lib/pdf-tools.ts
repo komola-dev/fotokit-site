@@ -2,6 +2,7 @@ import type { Tool } from "./tools";
 
 const act = (ru: string, en: string) => ({ one: { ru, en }, many: { ru, en } });
 const PDF = { ru: "PDF", en: "PDF" };
+const SHEETS = { ru: "PDF, PNG или JPG на выбор", en: "PDF, PNG or JPG, your choice" };
 
 /** Раздел «PDF». Карточки стоят в этом же порядке: популярные первыми. */
 export const PDF_TOOLS: Tool[] = [
@@ -39,16 +40,16 @@ export const PDF_TOOLS: Tool[] = [
     action: act("Создать PDF", "Create PDF"),
   },
   {
-    slug: "sign-pdf", category: "pdf-edit", accepts: ["pdf"], saves: PDF,
+    slug: "sign-pdf", category: "pdf-edit", accepts: ["pdf"], saves: SHEETS,
     title: { ru: "Подписать PDF", en: "Sign PDF" },
-    desc: { ru: "Нарисуйте или напечатайте подпись и поставьте её на нужную страницу.", en: "Draw or type a signature and place it on the right page." },
-    action: act("Подписать PDF", "Sign PDF"),
+    desc: { ru: "Поставьте подпись, добавьте текст, дату или таблицу прямо на странице.", en: "Place a signature and add text, a date or a table right on the page." },
+    action: act("Подписать ДОКУМЕНТ", "Sign DOCUMENT"),
   },
   {
-    slug: "organize-pdf", category: "pdf-organize", accepts: ["pdf"], saves: PDF,
+    slug: "organize-pdf", category: "pdf-organize", accepts: ["pdf"], saves: SHEETS,
     title: { ru: "Организовать PDF", en: "Organize PDF" },
-    desc: { ru: "Переставляйте, дублируйте и убирайте страницы прямо по миниатюрам.", en: "Rearrange, duplicate and drop pages right on the thumbnails." },
-    action: act("Сохранить PDF", "Save PDF"),
+    desc: { ru: "Переставляйте, копируйте и убирайте страницы, добавляйте на них текст и таблицы.", en: "Rearrange, copy and drop pages, and add text and tables to them." },
+    action: act("Применить ИЗМЕНЕНИЯ", "Apply CHANGES"),
   },
   {
     slug: "remove-pages", category: "pdf-organize", accepts: ["pdf"], saves: PDF,
@@ -64,14 +65,14 @@ export const PDF_TOOLS: Tool[] = [
     action: act("Повернуть PDF", "Rotate PDF"),
   },
   {
-    slug: "page-numbers", category: "pdf-edit", accepts: ["pdf"], saves: PDF,
+    slug: "page-numbers", category: "pdf-edit", accepts: ["pdf"], saves: SHEETS,
     title: { ru: "Номера страниц", en: "Page numbers" },
     heading: { ru: "Добавить номера страниц в PDF", en: "Add page numbers to PDF" },
     desc: { ru: "Пронумеруйте PDF: выберите место, вид и первую страницу.", en: "Number a PDF: choose the position, style and first page." },
     action: act("Добавить НОМЕРА", "Add NUMBERS"),
   },
   {
-    slug: "watermark-pdf", category: "pdf-edit", accepts: ["pdf"], saves: PDF,
+    slug: "watermark-pdf", category: "pdf-edit", accepts: ["pdf"], saves: SHEETS,
     title: { ru: "Водяной знак в PDF", en: "Watermark PDF" },
     heading: { ru: "Добавить водяной знак в PDF", en: "Add a watermark to PDF" },
     desc: { ru: "Наложите текст с нужным цветом, прозрачностью и углом.", en: "Stamp text with the color, opacity and angle you want." },
@@ -92,9 +93,9 @@ export const PDF_TOOLS: Tool[] = [
     action: act("Извлечь ТЕКСТ", "Extract TEXT"),
   },
   {
-    slug: "html-to-pdf", category: "pdf-to", accepts: [], saves: PDF,
+    slug: "html-to-pdf", category: "pdf-to", accepts: [], saves: SHEETS,
     title: { ru: "HTML и текст в PDF", en: "HTML and text to PDF" },
-    desc: { ru: "Вставьте текст или HTML-код и скачайте готовый PDF.", en: "Paste text or HTML code and download a finished PDF." },
-    action: act("Создать PDF", "Create PDF"),
+    desc: { ru: "Вставьте текст или HTML, добавьте таблицы и надписи, скачайте PDF, PNG или JPG.", en: "Paste text or HTML, add tables and captions, download PDF, PNG or JPG." },
+    action: act("Создать ДОКУМЕНТ", "Create DOCUMENT"),
   },
 ];

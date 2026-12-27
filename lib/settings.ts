@@ -1,3 +1,5 @@
+import type { Layer } from "./layers";
+
 export interface Rect { x: number; y: number; w: number; h: number }
 export interface Point { x: number; y: number }
 export interface Stroke { mode: "erase" | "restore"; size: number; points: Point[] }
@@ -11,6 +13,8 @@ export interface Edit {
   angle?: number;
   flipH?: boolean;
   flipV?: boolean;
+  /** Текст, фигуры и таблицы в редакторе фотографий. */
+  layers?: Layer[];
 }
 
 export type Preset = "none" | "bw" | "sepia" | "vintage" | "warm" | "cold" | "vivid" | "invert";
@@ -30,9 +34,13 @@ export interface Settings {
   bgSoft: number;
   bgMode: "pick" | "erase" | "restore";
   bgBrush: number;
+  bgFormat: "png" | "jpeg" | "webp";
+  /** Цвет фона для JPG. */
+  bgFill: string;
 
   /** Формат мема и редактора: auto — как у исходника (JPG для JPG и HEIC, иначе PNG). */
-  saveAs: "auto" | "png" | "jpeg";
+  saveAs: "auto" | "png" | "jpeg" | "webp" | "pdf";
+  saveQuality: number;
 
   memeTop: string;
   memeBottom: string;
@@ -41,6 +49,7 @@ export interface Settings {
   memeStroke: string;
   memeUpper: boolean;
 
+  editorTab: "adjust" | "frame" | "layers";
   preset: Preset;
   brightness: number;
   contrast: number;
@@ -112,13 +121,17 @@ export const DEFAULTS: Settings = {
   bgSoft: 6,
   bgMode: "pick",
   bgBrush: 5,
+  bgFormat: "png",
+  bgFill: "#ffffff",
   saveAs: "auto",
+  saveQuality: 92,
   memeTop: "",
   memeBottom: "",
   memeSize: 11,
   memeColor: "#ffffff",
   memeStroke: "#000000",
   memeUpper: true,
+  editorTab: "adjust",
   preset: "none",
   brightness: 0,
   contrast: 0,

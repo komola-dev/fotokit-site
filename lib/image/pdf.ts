@@ -8,8 +8,8 @@ export async function createPdf() {
   const doc = await PDFDocument.create();
 
   return {
-    async addPage(c: Cv, s: Settings) {
-      const jpg = await encode(flatten(c, "#ffffff"), "image/jpeg", 0.95);
+    async addPage(c: Cv, s: Pick<Settings, "pdfMargin" | "pdfPage" | "pdfOrient">, quality = 0.95) {
+      const jpg = await encode(flatten(c, "#ffffff"), "image/jpeg", quality);
       const image = await doc.embedJpg(await jpg.arrayBuffer());
       const m = s.pdfMargin;
       let pw: number, ph: number;

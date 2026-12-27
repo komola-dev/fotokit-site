@@ -2,8 +2,9 @@ import { degrees, PDFArray, PDFDict, PDFDocument, PDFName, rgb, type PDFPage } f
 import type { ToolSlug } from "@/lib/tools";
 import { ctxOf, encode, makeCanvas } from "../image/core";
 import { openPdf } from "../image/compress-pdf";
+import { loadFonts, measure, REF, renderLayer, type Layer } from "../layers";
 import { embedFont } from "./font";
-import { parseRanges, type PageRef, type PdfOptions, type Placement } from "./pages";
+import { parseRanges, type PageRef, type PdfOptions, type Placement, type SheetFormat } from "./pages";
 
 export interface PdfJob {
   slug: ToolSlug;
@@ -11,6 +12,11 @@ export interface PdfJob {
   pages: PageRef[];
   options: PdfOptions;
   signs: Placement[];
+  /** Текст, фигуры и таблицы; page — ключ страницы из pages. */
+  layers: Layer[];
+  format: SheetFormat;
+  /** Сколько страниц превратить в картинки; для расчёта размера хватает нескольких. */
+  limit?: number;
   lang: "ru" | "en";
 }
 
@@ -49,7 +55,7 @@ function detach(doc: PDFDocument) {
   }
 }
 
-async function build(src: PDFDocument, list: { index: number; rotate?: number }[]): Promise<Uint8Array> {
+async function build(src: PDFDocument, list: { index: number; rotate?: number }[]): Promise<PDFDocument> {
   const out = await PDFDocument.create();
   // Повторы копируем отдельными проходами: одна и та же страница не может стоять в документе дважды.
   const seen = new Map<number, number>();
@@ -69,7 +75,7 @@ async function build(src: PDFDocument, list: { index: number; rotate?: number }[
     if (turn) p.setRotation(degrees((((p.getRotation().angle + turn) % 360) + 360) % 360));
     out.addPage(p);
   });
-  return save(out);
+  return out;
 }
 
 export async function mergePdf(files: File[], onProgress: (i: number) => void, onFail: (f: File, e: unknown) => void): Promise<File | null> {
@@ -181,13 +187,54 @@ async function drawSigns(doc: PDFDocument, signs: Placement[]) {
   }
 }
 
+/** Слои рисуются картинками с чёткостью около 300 dpi: так работают любые шрифты и символы. */
+async function drawLayers(doc: PDFDocument, keys: string[], layers: Layer[]) {
+  await loadFonts(layers);
+  for (const l of layers) {
+    const at = keys.indexOf(l.page);
+    if (at < 0 || at >= doc.getPageCount()) continue;
+    const page = doc.getPage(at);
+    const v = view(page);
+    const k = v.w / REF;
+    const { canvas, pad } = renderLayer(l, Math.min(k * 4.2, 5000 / Math.max(l.w, measure(l).h)));
+    const image = await doc.embedPng(await (await encode(canvas, "image/png")).arrayBuffer());
+    const [w, h] = [(l.w + pad * 2) * k, (measure(l).h + pad * 2) * k];
+    const [cx, cy] = [(l.x + l.w / 2) * k, v.h - (l.y + measure(l).h / 2) * k];
+    const a = (-l.angle * Math.PI) / 180;
+    const x = cx - (Math.cos(a) * w - Math.sin(a) * h) / 2;
+    const y = cy - (Math.sin(a) * w + Math.cos(a) * h) / 2;
+    page.drawImage(image, { ...v.at(x, y), width: w, height: h, opacity: l.opacity / 100, rotate: degrees(v.turn - l.angle) });
+  }
+}
+
+const SHEET_DPI = 200;
+async function toFormat(file: File, format: SheetFormat, limit?: number): Promise<File[]> {
+  if (format === "pdf") return [file];
+  const { pagesToImages } = await import("./read");
+  const pages = await pagesToImages(file, format, SHEET_DPI, limit);
+  const ext = format === "png" ? "png" : "jpg";
+  return pages.map((b, i) => new File([b], `${base(file.name)}${pages.length > 1 ? `-${i + 1}` : ""}.${ext}`, { type: b.type }));
+}
+
+/** Готовый PDF со слоями поверх страниц в выбранном формате; keys — ключи страниц по порядку. */
+export async function finishSheets(file: File, keys: string[], layers: Layer[], format: SheetFormat, limit?: number): Promise<File[]> {
+  if (!layers.length) return toFormat(file, format, limit);
+  const doc = await openPdf(file);
+  await drawLayers(doc, keys, layers);
+  return toFormat(pdfFile(await save(doc), base(file.name)), format, limit);
+}
+
 /* ---------- Запуск ---------- */
 
-export async function runPdf({ slug, file, pages, options: o, signs, lang }: PdfJob): Promise<File[]> {
+export async function runPdf({ slug, file, pages, options: o, signs, layers, format, limit, lang }: PdfJob): Promise<File[]> {
   const doc = await openPdf(file);
   const count = doc.getPageCount();
   const name = base(file.name);
   const same = (i: number) => i;
+  const finish = async (out: PDFDocument, suffix: string) => {
+    await drawLayers(out, pages.map((p) => p.key), layers);
+    return toFormat(pdfFile(await save(out), `${name}-${suffix}`), format, limit);
+  };
   switch (slug) {
     case "split-pdf": {
       const all = doc.getPageIndices();
@@ -198,17 +245,17 @@ export async function runPdf({ slug, file, pages, options: o, signs, lang }: Pdf
       const parts = o.splitMode === "ranges" && o.splitJoin ? [groups.flat()] : groups;
       detach(doc);
       const out: File[] = [];
-      for (const g of parts) out.push(pdfFile(await build(doc, g.map((index) => ({ index }))), `${name}-${formatPart(g)}`));
+      for (const g of parts) out.push(pdfFile(await save(await build(doc, g.map((index) => ({ index })))), `${name}-${formatPart(g)}`));
       return out;
     }
     case "remove-pages": {
       const drop = new Set(parseRanges(o.ranges, count)?.flat() ?? []);
       detach(doc);
-      return [pdfFile(await build(doc, doc.getPageIndices().filter((i) => !drop.has(i)).map((index) => ({ index }))), `${name}-edited`)];
+      return [pdfFile(await save(await build(doc, doc.getPageIndices().filter((i) => !drop.has(i)).map((index) => ({ index })))), `${name}-edited`)];
     }
     case "organize-pdf":
       detach(doc);
-      return [pdfFile(await build(doc, pages), `${name}-organized`)];
+      return finish(await build(doc, pages), "organized");
     case "rotate-pdf":
       for (const p of pages) {
         const page = doc.getPage(p.index);
@@ -217,18 +264,21 @@ export async function runPdf({ slug, file, pages, options: o, signs, lang }: Pdf
       return [pdfFile(await save(doc), `${name}-rotated`)];
     case "page-numbers":
       await drawNumbers(doc, o, lang, count, same);
-      return [pdfFile(await save(doc), `${name}-numbered`)];
+      return finish(doc, "numbered");
     case "watermark-pdf":
-      await drawWatermark(doc, o, count, same);
-      return [pdfFile(await save(doc), `${name}-watermark`)];
+      if (o.wmText.trim()) await drawWatermark(doc, o, count, same);
+      return finish(doc, "watermark");
     case "sign-pdf":
       await drawSigns(doc, signs);
-      return [pdfFile(await save(doc), `${name}-signed`)];
+      return finish(doc, "signed");
   }
   throw new Error(`no PDF operation for ${slug}`);
 }
 
 const formatPart = (g: number[]) => (g.length === 1 ? `${g[0] + 1}` : `${g[0] + 1}-${g[g.length - 1] + 1}`);
+
+/** Видимая ширина страницы в пунктах. */
+export const sheetWidth = (doc: PDFDocument, index: number) => view(doc.getPage(index)).w;
 
 /** Одна страница с уже нанесёнными номером или знаком: превью строится тем же кодом, что и результат. */
 export async function previewPage(src: PDFDocument, index: number, slug: ToolSlug, o: PdfOptions, lang: "ru" | "en"): Promise<Blob> {

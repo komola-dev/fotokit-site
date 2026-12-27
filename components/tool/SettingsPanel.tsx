@@ -6,9 +6,10 @@ import {
 import { decode, fitInto } from "@/lib/image/core";
 import { pickedFormat, type Item } from "@/lib/image/process";
 import { cropPixels, defaultCrop, targetSize } from "@/lib/image/transforms";
-import { DEFAULTS, type Edit, type Preset, type Settings, type WmPosition } from "@/lib/settings";
+import { type Edit, type Settings, type WmPosition } from "@/lib/settings";
 import type { L, ToolSlug } from "@/lib/tools";
 import { useApp } from "../Providers";
+import { CutoutFormat, PhotoFormat, PhotoPanel, type PhotoCtl } from "./PhotoEditor";
 import { brushMode } from "./Stage";
 import { ColorField, Field, NumberField, PanelButton, Segmented, SelectField, Slider, TextField, Toggle } from "../ui";
 
@@ -20,6 +21,7 @@ export interface PanelProps {
   set: (p: Partial<Settings>) => void;
   edits: Record<string, Edit>;
   /** Меняет правки одного файла (id) или всех сразу ("all"). */
+  photo: PhotoCtl;
   editItems: (id: string, fn: (e: Edit, item: Item) => Partial<Edit>) => void;
 }
 
@@ -37,9 +39,16 @@ const SIZES: { name: L; w: number; h: number }[] = [
   { name: { ru: "Фото 3×4", en: "Photo 3×4 cm" }, w: 354, h: 472 },
 ];
 
+/** Выбор формата прямо над кнопкой «Скачать». */
+export function DirectFormat({ slug, active, settings, set }: Pick<PanelProps, "slug" | "active" | "settings" | "set">) {
+  return slug === "photo-editor"
+    ? <PhotoFormat value={pickedFormat(slug, active, settings)} settings={settings} set={set} />
+    : <CutoutFormat settings={settings} set={set} />;
+}
+
 function SaveFormat({ settings: s, set, active }: PanelProps) {
   const { t } = useApp();
-  const value = pickedFormat(active, s);
+  const value = pickedFormat("meme-generator", active, s);
   return (
     <Field
       label={t("Формат сохранения", "Save as")}
@@ -188,7 +197,6 @@ export function SettingsPanel(p: PanelProps) {
               {t("Сбросить", "Reset")}
             </PanelButton>
           </div>
-          <p className="text-sm leading-snug text-muted">{t("Результат сохраняется в PNG с прозрачным фоном.", "The result is saved as a PNG with a transparent background.")}</p>
         </>
       );
     }
@@ -207,27 +215,13 @@ export function SettingsPanel(p: PanelProps) {
         </>
       );
 
-    case "photo-editor": {
-      const presets: [Preset, string][] = [
-        ["none", t("Без фильтра", "None")], ["bw", t("Ч/Б", "B&W")], ["sepia", t("Сепия", "Sepia")], ["vintage", t("Винтаж", "Vintage")],
-        ["warm", t("Тёплый", "Warm")], ["cold", t("Холодный", "Cold")], ["vivid", t("Яркий", "Vivid")], ["invert", t("Негатив", "Invert")],
-      ];
-      const { preset, brightness, contrast, saturation, warmth, softBlur } = DEFAULTS;
+    case "photo-editor":
       return (
-        <>
-          <SaveFormat {...p} />
-          <Field label={t("Фильтр", "Filter")}>
-            <Segmented value={s.preset} cols={2} onChange={(v) => set({ preset: v })} options={presets.map(([value, label]) => ({ value, label }))} />
-          </Field>
-          <Slider label={t("Яркость", "Brightness")} value={s.brightness} min={-100} max={100} onChange={(v) => set({ brightness: v })} />
-          <Slider label={t("Контраст", "Contrast")} value={s.contrast} min={-100} max={100} onChange={(v) => set({ contrast: v })} />
-          <Slider label={t("Насыщенность", "Saturation")} value={s.saturation} min={-100} max={100} onChange={(v) => set({ saturation: v })} />
-          <Slider label={t("Теплота", "Warmth")} value={s.warmth} min={-100} max={100} onChange={(v) => set({ warmth: v })} />
-          <Slider label={t("Размытие", "Blur")} value={s.softBlur} min={0} max={100} onChange={(v) => set({ softBlur: v })} />
-          <PanelButton onClick={() => set({ preset, brightness, contrast, saturation, warmth, softBlur })}><Undo2 size={16} />{t("Сбросить", "Reset")}</PanelButton>
-        </>
+        <PhotoPanel
+          settings={s} set={set} photo={p.photo} many={many}
+          copyToAll={() => p.editItems("all", (e, item) => (item.id === active.id ? {} : { layers: (p.photo.edit.layers ?? []).map((l) => ({ ...l, id: `${l.id}-${item.id}` })) }))}
+        />
       );
-    }
 
     case "resize-image": {
       const to = targetSize(active.width, active.height, s);
@@ -341,8 +335,8 @@ export function SettingsPanel(p: PanelProps) {
         <>
           <Field label={many ? t("Повернуть все", "Rotate all") : t("Повернуть", "Rotate")}>
             <div className="grid grid-cols-3 gap-2">
-              <PanelButton onClick={() => p.editItems("all", turn(-90))}><RotateCcw size={16} />90°</PanelButton>
-              <PanelButton onClick={() => p.editItems("all", turn(90))}><RotateCw size={16} />90°</PanelButton>
+              <PanelButton onClick={() => p.editItems("all", turn(-90))}><RotateCcw size={16} />{t("Влево", "Left")} 90°</PanelButton>
+              <PanelButton onClick={() => p.editItems("all", turn(90))}><RotateCw size={16} />{t("Вправо", "Right")} 90°</PanelButton>
               <PanelButton onClick={() => p.editItems("all", turn(180))}><RotateCw size={16} />180°</PanelButton>
             </div>
           </Field>

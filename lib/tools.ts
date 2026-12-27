@@ -103,8 +103,8 @@ const IMAGE_TOOLS: Tool[] = [
       ru: "Нейросеть сама вырежет человека или предмет и уберёт фон.",
       en: "AI cuts out the person or object and removes the background.",
     },
-    saves: { ru: "PNG с прозрачным фоном", en: "PNG with a transparent background" },
-    action: same("Удалить ФОН", "Remove BACKGROUND"),
+    saves: { ru: "PNG, JPG или WebP на выбор", en: "PNG, JPG or WebP, your choice" },
+    action: same("Скачать изображение", "Download image"),
     accepts: ALL,
   },
   {
@@ -124,11 +124,11 @@ const IMAGE_TOOLS: Tool[] = [
     category: "create",
     title: { ru: "Редактор фотографий", en: "Photo editor" },
     desc: {
-      ru: "Фильтры, яркость, контраст, насыщенность и теплота снимка.",
-      en: "Filters, brightness, contrast, saturation and warmth.",
+      ru: "Цвет и фильтры, обрезка, поворот, надписи, фигуры и таблицы на фото.",
+      en: "Color and filters, crop, rotation, captions, shapes and tables on photos.",
     },
-    saves: PNG_OR_JPG,
-    action: both("Сохранить", "Save"),
+    saves: { ru: "PNG, JPG, WebP или PDF на выбор", en: "PNG, JPG, WebP or PDF, your choice" },
+    action: same("Скачать изображение", "Download image"),
     accepts: ALL,
   },
   {

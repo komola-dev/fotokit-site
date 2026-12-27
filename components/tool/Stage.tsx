@@ -3,13 +3,14 @@
 import { LoaderCircle, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { applyMask, getMask, useAiStatus } from "@/lib/image/ai";
-import { decode, fitInto, type Cv } from "@/lib/image/core";
+import { decode, fitInto, flatten, type Cv } from "@/lib/image/core";
 import { transform, type Item } from "@/lib/image/process";
 import { memeFont, applyStrokes, defaultCrop, resizeTo, targetSize } from "@/lib/image/transforms";
 import { removeBackground } from "@/lib/image/pixels";
 import type { Edit, Point, Rect, Settings, Stroke } from "@/lib/settings";
 import type { ToolSlug } from "@/lib/tools";
 import { useApp } from "../Providers";
+import { PhotoStage, type PhotoCtl } from "./PhotoEditor";
 
 /** Инструменты, которым нужна большая рабочая картинка, а не только миниатюры. */
 export const STAGE_TOOLS: ToolSlug[] = [
@@ -22,6 +23,8 @@ export interface StageProps {
   settings: Settings;
   edit: Edit;
   onEdit: (e: Partial<Edit>) => void;
+  /** Кадр и слои с отменой, только для редактора фотографий. */
+  photo: PhotoCtl;
 }
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -40,7 +43,7 @@ function usePreview(item: Item): Cv | null {
 }
 
 /** Показывает результат draw(); частые изменения объединяет в один кадр. */
-function Painted({ draw, label }: { draw: () => Cv; label: string }) {
+export function Painted({ draw, label }: { draw: () => Cv; label: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const id = requestAnimationFrame(() => {
@@ -73,6 +76,8 @@ export function Stage(props: StageProps) {
         <BlurStage {...props} src={src} />
       ) : props.slug === "remove-background" ? (
         <BackgroundStage {...props} src={src} />
+      ) : props.slug === "photo-editor" ? (
+        <PhotoStage {...props} src={src} />
       ) : (
         <LiveStage {...props} src={src} />
       )}
@@ -138,7 +143,7 @@ function dragRect(start: Rect, h: Handle | "move", dx: number, dy: number, ratio
   return { x: l, y: t, w: r - l, h: b - t };
 }
 
-function CropStage({ src, item, settings, edit, onEdit }: Inner) {
+export function CropStage({ src, item, settings, edit, onEdit }: Omit<Inner, "slug" | "photo">) {
   const box = useRef<HTMLDivElement>(null);
   const drag = useRef<{ h: Handle | "move"; from: Point; rect: Rect } | null>(null);
   const rect = edit.crop ?? defaultCrop(item.width, item.height, settings.cropRatio);
@@ -331,7 +336,7 @@ function BackgroundStage({ src, item, settings, edit, onEdit }: Inner) {
   const box = useRef<HTMLDivElement>(null);
   const [live, setLive] = useState<Stroke | null>(null);
   const [cursor, setCursor] = useState<Point | null>(null);
-  const { bgMethod, bgAuto, bgGlobal, bgTolerance, bgSoft, bgBrush } = settings;
+  const { bgMethod, bgAuto, bgGlobal, bgTolerance, bgSoft, bgBrush, bgFormat, bgFill } = settings;
   const ai = bgMethod === "ai";
   const bgMode = brushMode(settings);
   const { mask, failed, retry } = useMask(item, ai);
@@ -343,8 +348,11 @@ function BackgroundStage({ src, item, settings, edit, onEdit }: Inner) {
     [src, ai, mask, edit.picks, bgAuto, bgGlobal, bgTolerance, bgSoft],
   );
   const draw = useCallback(
-    () => applyStrokes(cutout, src, [...(edit.strokes ?? []), ...(live ? [live] : [])]),
-    [cutout, src, edit.strokes, live],
+    () => {
+      const cut = applyStrokes(cutout, src, [...(edit.strokes ?? []), ...(live ? [live] : [])]);
+      return bgFormat === "jpeg" && (!ai || mask) ? flatten(cut, bgFill) : cut; // у JPG фон не прозрачный, а цветной
+    },
+    [cutout, src, edit.strokes, live, bgFormat, bgFill, ai, mask],
   );
   const brush = (bgBrush / 100) * 2 * Math.min(item.width, item.height); // диаметр в пикселях оригинала
 

@@ -1,30 +1,22 @@
 "use client";
 
-import { ArrowLeft, Download, Trash2 } from "lucide-react";
+import { Download, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { formatSize } from "@/lib/format";
 import { downloadAll, saveBlob, type Failure, type Output } from "@/lib/image/process";
 import { SITE_NAME } from "@/lib/site";
-import { getTool, type ToolSlug } from "@/lib/tools";
+import type { ToolSlug } from "@/lib/tools";
 import { AdBanner } from "../AdBanner";
 import { BackButton } from "./BackButton";
+import { NextTools, nextTools } from "./NextTools";
 import { FormatLine } from "./OutputNote";
 import { useApp } from "../Providers";
-import { ToolIcon } from "../ToolIcon";
 import { useErrorText } from "./errors";
-
-const NEXT_TOOLS: ToolSlug[] = [
-  "compress-image", "resize-image", "crop-image", "rotate-image", "watermark-image", "convert-to-jpg", "photo-editor",
-];
-
-const PDF_NEXT: ToolSlug[] = ["compress-pdf", "merge-pdf", "organize-pdf", "page-numbers", "watermark-pdf", "sign-pdf", "pdf-to-jpg"];
-/** Инструменты, которые принимают сразу несколько PDF. */
-const PDF_NEXT_MANY: ToolSlug[] = ["merge-pdf", "compress-pdf", "pdf-to-jpg"];
 
 export function ResultView({ slug, outputs, failures, onBack, onDelete }: {
   slug: ToolSlug; outputs: Output[]; failures: Failure[]; onBack: () => void; onDelete: () => void;
 }) {
-  const { t, lang, handoff } = useApp();
+  const { t, lang } = useApp();
   const errorText = useErrorText();
   const [busy, setBusy] = useState(false);
   const files = useMemo(() => outputs.map((o) => o.file), [outputs]);
@@ -37,11 +29,7 @@ export function ResultView({ slug, outputs, failures, onBack, onDelete }: {
   const isPdf = files.length > 0 && !images.length && !isText;
   const [all, setAll] = useState(false);
 
-  const next = isPdf ? (files.length > 1 ? PDF_NEXT_MANY : PDF_NEXT).filter((x) => x !== slug) : NEXT_TOOLS.filter((x) => {
-    const accepts = getTool(x)!.accepts;
-    return x !== slug && images.length > 0 && images.some((f) => accepts.includes(f.type.slice(6) as (typeof accepts)[number]));
-  });
-  const round = "grid size-12 shrink-0 place-items-center rounded-full bg-white shadow-sm ring-1 ring-line hover:text-brand";
+  const next = nextTools(slug, files);
 
   return (
     <div className="relative flex min-h-[82dvh] flex-1 justify-center gap-6 bg-surface px-4 pb-10 pt-20" data-result>
@@ -53,8 +41,7 @@ export function ResultView({ slug, outputs, failures, onBack, onDelete }: {
             ? files.length > 1 ? t("Ваши PDF готовы!", "Your PDFs are ready!") : t("Ваш PDF готов!", "Your PDF is ready!")
             : t("Ваши ИЗОБРАЖЕНИЯ были обработаны!", "Your IMAGES have been processed!")}
         </h1>
-        <div className="mt-8 flex w-full items-center justify-center gap-3">
-          <button onClick={onBack} aria-label={t("Назад к настройкам", "Back to settings")} title={t("Назад к настройкам", "Back to settings")} className={round}><ArrowLeft size={22} /></button>
+        <div className="mt-8 flex w-full justify-center">
           <button
             data-download
             disabled={busy}
@@ -67,7 +54,6 @@ export function ResultView({ slug, outputs, failures, onBack, onDelete }: {
             <Download size={28} className="shrink-0" />
             {isText ? t("Загрузить текст", "Download text") : isPdf ? t("Загрузить PDF", "Download PDF") : t("Загрузить преобразованные изображения", "Download converted images")}
           </button>
-          <button onClick={onDelete} aria-label={t("Удалить файлы", "Delete files")} title={t("Удалить файлы", "Delete files")} className={round}><Trash2 size={20} /></button>
         </div>
 
         <div className="mt-5 text-lg"><FormatLine mimes={files.map((f) => f.type)} size={formatSize(after, lang)} /></div>
@@ -76,6 +62,9 @@ export function ResultView({ slug, outputs, failures, onBack, onDelete }: {
             ? t(`Файлов: ${files.length}, скачаются одним ZIP-архивом`, `${files.length} files in one ZIP`)
             : files[0]?.name}
         </p>
+        <button type="button" data-delete onClick={onDelete} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-white px-4 text-[15px] font-medium hover:border-[#c62a56] hover:text-[#c62a56]">
+          <Trash2 size={18} aria-hidden />{t("Удалить файлы и начать заново", "Delete files and start over")}
+        </button>
         {slug === "compress-pdf" && (
           <p className="mt-2 text-lg font-semibold tabular-nums" data-saved>
             {after < before
@@ -118,13 +107,7 @@ export function ResultView({ slug, outputs, failures, onBack, onDelete }: {
         {next.length > 0 && (
           <section className="mt-10 w-full rounded-xl border border-line bg-white p-5 text-left">
             <h2 className="mb-3 text-lg font-semibold">{t("Продолжить...", "Continue to...")}</h2>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {next.map((x) => (
-                <button key={x} data-next={x} onClick={() => handoff(x, isPdf ? files : images)} className="flex items-center gap-3 rounded-lg border border-line p-2.5 text-left font-medium hover:border-brand">
-                  <ToolIcon slug={x} size={34} />{t(getTool(x)!.title)}
-                </button>
-              ))}
-            </div>
+            <NextTools slug={slug} files={files} className="sm:grid-cols-2" />
           </section>
         )}
         <AdBanner position="bottom" className="mt-10" />

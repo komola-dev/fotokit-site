@@ -1,6 +1,7 @@
 import { PDFDocument, rgb, type PDFFont } from "pdf-lib";
 import { ctxOf, encode, type Cv } from "../image/core";
 import { prepareHtml, textToHtml } from "../image/html";
+import { wrapLine } from "../wrap";
 import { embedFont } from "./font";
 
 export interface PageSetup {
@@ -18,24 +19,6 @@ const dims = (p: PageSetup): [number, number] => {
 };
 const finish = async (doc: PDFDocument, name: string) =>
   new File([(await doc.save({ useObjectStreams: true })) as BlobPart], `${name}.pdf`, { type: "application/pdf" });
-
-function wrap(line: string, width: number, measure: (s: string) => number): string[] {
-  if (measure(line) <= width) return [line];
-  const out: string[] = [];
-  let cur = "";
-  for (const word of line.split(/(?<=\s)/)) {
-    if (measure(cur + word.trimEnd()) <= width) { cur += word; continue; }
-    if (cur.trim()) { out.push(cur.trimEnd()); cur = ""; }
-    if (measure(word.trimEnd()) <= width) { cur = word; continue; }
-    // Слово длиннее строки, например ссылка: режем по символам
-    for (const ch of word) {
-      if (cur && measure(cur + ch) > width) { out.push(cur); cur = ""; }
-      cur += ch;
-    }
-  }
-  if (cur.trim()) out.push(cur.trimEnd());
-  return out;
-}
 
 const measurer = (font: PDFFont, size: number) => {
   const widths = new Map<string, number>();
@@ -69,7 +52,7 @@ export async function textToPdf(raw: string, style: TextStyle, page: PageSetup):
   const color = rgb(parseInt(c.slice(1, 3), 16) / 255, parseInt(c.slice(3, 5), 16) / 255, parseInt(c.slice(5, 7), 16) / 255);
   let sheet = doc.addPage([w, h]);
   let y = h - page.margin - style.size;
-  for (const line of text.split("\n").flatMap((l) => wrap(l, width, measure))) {
+  for (const line of text.split("\n").flatMap((l) => wrapLine(l, width, measure))) {
     if (y < page.margin) {
       sheet = doc.addPage([w, h]);
       y = h - page.margin - style.size;

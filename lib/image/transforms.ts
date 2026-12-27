@@ -47,6 +47,18 @@ export function rotate(src: Cv, e: Edit): Cv {
   return out;
 }
 
+export const FULL: Rect = { x: 0, y: 0, w: 1, h: 1 };
+/** Рамка обрезки после поворота кадра на 90° по часовой. */
+export const turnRect = (r: Rect): Rect => ({ x: 1 - r.y - r.h, y: r.x, w: r.h, h: r.w });
+
+/** Размер фотографии в редакторе: rw × rh после поворота, w × h ещё и после обрезки. */
+export function photoSize(width: number, height: number, e: Edit) {
+  const side = (e.angle ?? 0) % 180 !== 0;
+  const [rw, rh] = side ? [height, width] : [width, height];
+  const { w, h } = cropPixels(e.crop ?? FULL, rw, rh);
+  return { rw, rh, w, h };
+}
+
 export function targetSize(w: number, h: number, s: Settings): { w: number; h: number } {
   let tw: number, th: number;
   if (s.resizeMode === "percent") {

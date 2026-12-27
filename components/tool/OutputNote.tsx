@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { formatNames, formatSize } from "@/lib/format";
-import { estimate, outputMime, type Item } from "@/lib/image/process";
+import { estimate, outputMime, type Estimate, type Item } from "@/lib/image/process";
 import type { Edit, Settings } from "@/lib/settings";
 import { typeNames, type ToolSlug } from "@/lib/tools";
 import { useApp } from "../Providers";
@@ -24,7 +24,7 @@ export function OutputNote({ slug, items, active, settings, edits, paused }: {
   slug: ToolSlug; items: Item[]; active: Item; settings: Settings; edits: Record<string, Edit>; paused: boolean;
 }) {
   const { t, lang } = useApp();
-  const [file, setFile] = useState<File | null | undefined>(undefined); // undefined — ещё считаем
+  const [file, setFile] = useState<Estimate | null | undefined>(undefined); // undefined — ещё считаем
   useEffect(() => {
     setFile(undefined);
     if (paused) return;
@@ -40,7 +40,7 @@ export function OutputNote({ slug, items, active, settings, edits, paused }: {
   }, [slug, items, active, settings, edits, paused]);
 
   const many = items.length > 1;
-  const single = file && many && file.name.replace(/\.[^.]+$/, "") === active.file.name.replace(/\.[^.]+$/, "");
+  const single = !!file?.name && many;
   const after = t("узнаете после обработки", "shown after processing");
   return (
     <div className="mb-3 text-center text-sm leading-relaxed">
@@ -49,7 +49,7 @@ export function OutputNote({ slug, items, active, settings, edits, paused }: {
       </p>
       <FormatLine
         mimes={file && !many ? [file.type] : items.map((i) => outputMime(slug, i, settings))}
-        size={file ? formatSize(file.size, lang) : file === null || paused ? after : t("считаем…", "calculating…")}
+        size={file ? `${file.approx ? "≈ " : ""}${formatSize(file.size, lang)}` : file === null || paused ? after : t("считаем…", "calculating…")}
       />
       {single && <p className="text-muted">{t("Размер указан для выбранного файла.", "Size is for the selected file.")}</p>}
     </div>

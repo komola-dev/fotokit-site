@@ -56,7 +56,7 @@ export const TOOL_CONTENT: Record<ToolSlug, ToolContent> = {
     steps: [
       ["Загрузите фотографию. Нейросеть сразу начнёт искать на ней главный объект.", "Upload a photo. The AI starts looking for the main object right away."],
       ["Подождите, пока идёт обработка. В первый раз загружается модель, около 56 МБ, потом она берётся из памяти браузера.", "Wait while it works. The first time it loads the model, about 56 MB, and then reuses it from the browser cache."],
-      ["При желании поправьте края ластиком или кистью «Вернуть», затем нажмите «Удалить фон» и скачайте PNG.", "Refine the edges with Erase or Restore if you like, then press Remove background and download the PNG."],
+      ["При желании поправьте края ластиком или кистью «Вернуть». Выберите PNG, JPG или WebP и нажмите «Скачать изображение».", "Refine the edges with Erase or Restore if you like. Choose PNG, JPG or WebP and press Download image."],
     ],
     aboutTitle: ["ИИ или «По цвету»", "AI or By color"],
     about: [
@@ -67,7 +67,7 @@ export const TOOL_CONTENT: Record<ToolSlug, ToolContent> = {
       { q: ["Отправляется ли фото на сервер?", "Is my photo sent to a server?"], a: ["Нет. Нейросеть загружается в браузер и работает на вашем устройстве. Из интернета скачивается только сама модель.", "No. The AI model is loaded into your browser and runs on your device. Only the model itself is downloaded from the internet."] },
       { q: ["Почему обработка идёт долго?", "Why does it take a while?"], a: ["Вычисления выполняет ваше устройство. На компьютере это обычно 5–20 секунд на фото, на телефоне дольше. Для однотонного фона выберите «По цвету»: результат появится сразу.", "Your own device does the computing. On a computer it usually takes 5 to 20 seconds per photo, longer on a phone. For a solid background, choose By color and the result appears at once."] },
       { q: ["Что делать, если вырезалось лишнее?", "What if too much was removed?"], a: ["Выберите кисть «Вернуть» и проведите по нужному месту: появится исходная картинка. Остатки фона уберёт ластик. Волосы, мех и прозрачные предметы чаще других требуют доработки.", "Choose Restore and paint over the area to bring the original back. Use Erase for leftovers. Hair, fur and transparent objects need touch-ups most often."] },
-      { q: ["Почему результат сохраняется в PNG?", "Why is the result saved as PNG?"], a: ["PNG поддерживает прозрачность, а JPG нет. Если нужен белый фон, переведите готовый файл в JPG.", "PNG supports transparency and JPG does not. If you need a white background, convert the finished file to JPG."] },
+      { q: ["Какой формат выбрать?", "Which format should I choose?"], a: ["PNG сохраняет прозрачность без потерь и подходит почти всегда. WebP тоже прозрачный, но легче, он удобен для сайтов. JPG выбирайте, когда нужен белый, чёрный или другой сплошной фон, например для маркетплейса.", "PNG keeps transparency without loss and suits almost any case. WebP is transparent too but lighter, which is handy for websites. Choose JPG when you need a white, black or other solid background, for example for a marketplace."] },
     ],
   },
   "compress-pdf": {
@@ -110,8 +110,8 @@ export const TOOL_CONTENT: Record<ToolSlug, ToolContent> = {
     howTitle: ["Как отредактировать фото", "How to edit a photo"],
     steps: [
       ["Загрузите снимок. Изменения будут видны на нём сразу.", "Upload a photo. Changes show on it right away."],
-      ["Выберите готовый фильтр или настройте яркость, контраст, насыщенность и теплоту.", "Pick a filter or adjust brightness, contrast, saturation and warmth."],
-      ["Нажмите «Сохранить изображение» и скачайте файл.", "Press Save image and download the file."],
+      ["На вкладке «Цвет» выберите фильтр или настройте яркость и контраст, на вкладке «Кадр» обрежьте и поверните снимок, а на вкладке «Текст и фигуры» добавьте надписи, стрелки или таблицу.", "Pick a filter or adjust brightness and contrast on the Color tab, crop and rotate on the Frame tab, and add captions, arrows or a table on the Text, shapes tab."],
+      ["Выберите PNG, JPG, WebP или PDF и нажмите «Скачать изображение».", "Choose PNG, JPG, WebP or PDF and press Download image."],
     ],
     aboutTitle: ["С чего начать обработку", "Where to start"],
     about: [
@@ -119,9 +119,10 @@ export const TOOL_CONTENT: Record<ToolSlug, ToolContent> = {
       ["Теплота помогает исправить освещение: снимок с синевой сделайте теплее, а с желтизной от ламп — холоднее. Фильтр и ползунки можно сочетать, например взять чёрно-белый фильтр и поднять контраст.", "Warmth helps correct the light: warm up a bluish photo and cool down one that is yellow from lamps. You can combine a filter with sliders, for example black and white with extra contrast."],
     ],
     faq: [
-      { q: ["Можно ли обработать серию фото одинаково?", "Can I give a series of photos the same look?"], a: ["Да. Загрузите их вместе: выбранные настройки применятся ко всем снимкам.", "Yes. Upload them together, and the settings apply to every photo."] },
+      { q: ["Можно ли обработать серию фото одинаково?", "Can I give a series of photos the same look?"], a: ["Да. Загрузите их вместе: фильтр и цвет применятся ко всем снимкам. Кадр у каждого свой, а надписи можно повторить на всех фото одной кнопкой.", "Yes. Upload them together: the filter and color apply to every photo. Each keeps its own frame, and one button copies captions to all of them."] },
       { q: ["Изменится ли мой исходный файл?", "Will my original file change?"], a: ["Нет, инструмент создаёт новую копию. Оригинал останется на устройстве как был.", "No, the tool creates a new copy. The original stays on your device as it was."] },
-      { q: ["В каком формате сохраняется результат?", "What format is the result?"], a: ["В PNG или JPG: переключатель стоит на панели настроек. Для снимков JPG и HEIC сразу выбран JPG, для остальных — PNG.", "PNG or JPG: use the switch in the settings panel. JPG and HEIC photos start with JPG, everything else with PNG."] },
+      { q: ["В каком формате сохраняется результат?", "What format is the result?"], a: ["В PNG, JPG, WebP или PDF на выбор. Для JPG, WebP и PDF можно задать качество: чем оно ниже, тем легче файл. Точный размер виден до скачивания.", "PNG, JPG, WebP or PDF, your choice. JPG, WebP and PDF have a quality setting: the lower it is, the lighter the file. You see the exact size before downloading."] },
+      { q: ["Как изменить надпись?", "How do I edit a caption?"], a: ["Нажмите на неё один раз, чтобы выбрать, и ещё раз, чтобы править текст прямо на фото. Шрифт, цвет и обводка меняются на панели. Ошибочный шаг отменяет кнопка «Отменить» или Ctrl+Z.", "Click it once to select it and once more to edit the text right on the photo. The font, color and outline are in the panel. Undo or Ctrl+Z reverts a step."] },
     ],
   },
   "resize-image": {

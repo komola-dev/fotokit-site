@@ -81,13 +81,17 @@ async function createMask(source: Blob): Promise<Cv> {
   return mask;
 }
 
+const ready = new WeakSet<Blob>();
+/** Маска уже посчитана, и результат виден на экране. */
+export const useMaskReady = (source?: Blob) => useSyncExternalStore(subscribe, () => !!source && ready.has(source), () => false);
+
 const cache = new WeakMap<Blob, Promise<Cv>>();
 let queue: Promise<unknown> = Promise.resolve();
 
 /** Маска объекта. Для одного файла считается один раз, файлы обрабатываются по очереди. */
 export function getMask(source: Blob): Promise<Cv> {
-  const ready = cache.get(source);
-  if (ready) return ready;
+  const known = cache.get(source);
+  if (known) return known;
   const job = queue.then(async () => {
     setStatus({ phase: "compute", percent: 0 });
     try {
@@ -98,7 +102,10 @@ export function getMask(source: Blob): Promise<Cv> {
   });
   queue = job.catch(() => {});
   cache.set(source, job);
-  job.catch(() => cache.delete(source)); // после ошибки можно попробовать снова
+  job.then(
+    () => { ready.add(source); listeners.forEach((fn) => fn()); },
+    () => cache.delete(source), // после ошибки можно попробовать снова
+  );
   return job;
 }
 
