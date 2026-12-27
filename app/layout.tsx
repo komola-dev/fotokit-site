@@ -4,7 +4,7 @@ import { CookieBanner } from "@/components/CookieBanner";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { Providers } from "@/components/Providers";
-import { SITE_NAME } from "@/lib/site";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const body = Golos_Text({ subsets: ["latin", "cyrillic"], variable: "--font-body" });
@@ -12,6 +12,10 @@ const signature = Caveat({ subsets: ["latin", "cyrillic"], weight: "600", variab
 const memeWeb = Oswald({ subsets: ["latin", "cyrillic"], weight: "700", variable: "--font-meme", preload: false });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  // "./" означает адрес текущей страницы: у каждой страницы получается своя ссылка.
+  alternates: { canonical: "./" },
+  openGraph: { type: "website", siteName: SITE_NAME, locale: "ru_RU", url: "./" },
   title: {
     default: `${SITE_NAME} — бесплатный онлайн-конвертер и редактор изображений и PDF`,
     template: `%s — ${SITE_NAME}`,

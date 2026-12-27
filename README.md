@@ -150,7 +150,7 @@ npm start          # посмотреть его на своём компьют�
 
 1. Проверьте почту и имя владельца: `CONTACT_EMAIL` и `OWNER_NAME` в [lib/site.ts](lib/site.ts).
 2. Прочитайте `/privacy` и `/terms` и дополните их под себя: например, укажите страну и хостинг. Это шаблон, а не юридическая консультация. После правок обновите `LEGAL_UPDATED`.
-3. Подключите свой домен и впишите его в `DOMAIN` в [lib/site.ts](lib/site.ts): он нужен для `sitemap.xml` и `robots.txt`. После публикации добавьте `https://ваш-домен/sitemap.xml` в Google Search Console и Яндекс Вебмастер.
+3. Домен `https://myfotokit.com` задан в `DOMAIN` в [lib/site.ts](lib/site.ts): из него строятся `sitemap.xml`, `robots.txt` и мета-теги. После публикации добавьте `https://myfotokit.com/sitemap.xml` в Google Search Console и Яндекс Вебмастер.
 4. Заполните `public/ads.txt`.
 
 ### Согласие на cookie
@@ -186,7 +186,7 @@ export function AdScripts() {
 
    Команда должна быть именно `npm run build`. С `npx next build` не скопируются файлы в `public/vendor`, и инструменты PDF не заработают.
 3. Нажмите **Save and Deploy**. Версия Node.js берётся из файла `.node-version`.
-4. Свой домен подключается во вкладке **Custom domains**. После этого впишите его в `DOMAIN` в `lib/site.ts`.
+4. Свой домен подключается во вкладке **Custom domains**. Он должен совпадать с `DOMAIN` в `lib/site.ts` (сейчас `https://myfotokit.com`).
 
 Каждый `git push` в `main` обновляет сайт автоматически.
 

@@ -16,8 +16,8 @@ export const LEGAL_UPDATED = "2026-12-27";
  */
 export const ADS_ENABLED: boolean = false;
 
-/** ВПИШИТЕ СВОЙ ДОМЕН, например "https://fotokit.ru". Нужен для sitemap.xml и robots.txt. */
-const DOMAIN: string = "";
+/** Домен сайта. Из него строятся адреса в sitemap.xml, robots.txt и мета-тегах (canonical, Open Graph). */
+const DOMAIN: string = "https://myfotokit.com";
 
 /**
  * Без домена берём адрес, который хостинг сообщает при сборке.

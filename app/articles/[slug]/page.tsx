@@ -1,3 +1,4 @@
+import { SITE_NAME } from "@/lib/site";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArticleView } from "@/components/ArticleView";
@@ -11,7 +12,7 @@ export const generateStaticParams = () => ARTICLES.map((a) => ({ slug: a.slug })
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const a = ARTICLES.find((x) => x.slug === slug);
-  return a ? { title: a.title.ru, description: a.desc.ru, openGraph: { type: "article", title: a.title.ru, description: a.desc.ru } } : {};
+  return a ? { title: a.title.ru, description: a.desc.ru, openGraph: { type: "article", siteName: SITE_NAME, locale: "ru_RU", url: "./", title: a.title.ru, description: a.desc.ru } } : {};
 }
 
 export default async function Page({ params }: Props) {
