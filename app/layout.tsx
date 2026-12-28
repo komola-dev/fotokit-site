@@ -16,6 +16,8 @@ export const metadata: Metadata = {
   // "./" означает адрес текущей страницы: у каждой страницы получается своя ссылка.
   alternates: { canonical: "./" },
   openGraph: { type: "website", siteName: SITE_NAME, locale: "ru_RU", url: "./" },
+  // Подтверждение прав в Яндекс Вебмастере. Не удаляйте: без него права на сайт пропадут.
+  verification: { yandex: "0df58262fd8b7c8d" },
   title: {
     default: `${SITE_NAME} — бесплатный онлайн-конвертер и редактор изображений и PDF`,
     template: `%s — ${SITE_NAME}`,
